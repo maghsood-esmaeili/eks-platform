@@ -72,15 +72,24 @@ resource "aws_launch_template" "nodes" {
 
 
 data "aws_eks_cluster" "demo" {
-  name = "eks-demo"   # exact name from the console
+  name = "demo-eks"   # exact name from the console
 }
 
+data "aws_vpc" "default" {
+  default = true
+}
+data "aws_subnets" "default" {
+  filter {
+    name   = "vpc-id"
+    values = [data.aws_vpc.default.id]
+  }
+}
 resource "aws_autoscaling_group" "nodes" {
   name                = "demo-self-managed-nodes"
   min_size            = 1
   max_size            = 4
   desired_capacity    = 2
-  vpc_zone_identifier = ["subnet-0107e8d53a31c1fed", "subnet-0e358e8fba6c25bca"]  # private subnets
+  vpc_zone_identifier = data.aws_subnets.default.ids
 
   launch_template {
     id      = aws_launch_template.nodes.id
@@ -112,3 +121,4 @@ resource "aws_autoscaling_group" "nodes" {
     ignore_changes = [desired_capacity]
   }
 }
+

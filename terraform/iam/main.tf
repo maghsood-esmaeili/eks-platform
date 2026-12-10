@@ -2,25 +2,14 @@ provider "aws" {
   region = "us-east-1"
 }
 
-resource "aws_iam_role" "eks_cluster_role" {
-  name = "eksClusterRole"
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect    = "Allow"
-      Principal = { Service = "eks.amazonaws.com" }
-      Action    = "sts:AssumeRole"
-    }]
-  })
-  tags = {
-    Environment = "dev"
-    ManagedBy   = "terraform"
+
+locals {
+  custome_tags = {
+        Environment = "dev"
+        ManagedBy   = "terraform"
   }
 }
-resource "aws_iam_role_policy_attachment" "eks_cluster_policy" {
-  role       = aws_iam_role.eks_cluster_role.name
-  policy_arn = "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy"
-}
+
 
 resource "aws_iam_role" "eks_node" {
   name = "ec2_worker"
@@ -32,10 +21,7 @@ resource "aws_iam_role" "eks_node" {
       Action    = "sts:AssumeRole"
     }]
   })
-  tags = {
-    Environment = "dev"
-    ManagedBy   = "terraform"
-  }
+  tags = local.custome_tags
 }
 
 resource "aws_iam_role_policy_attachment" "worker_node_policy" {
@@ -63,8 +49,11 @@ resource "aws_iam_instance_profile" "eks_node" {
   role = aws_iam_role.eks_node.name
 }
 
+# data "aws_iam_role" "iam_data" {
+#   name = "ec2_worker"
+# }
 resource "aws_eks_access_entry" "nodes" {
-  cluster_name  = "eks-demo"
+  cluster_name  = "demo-eks"
   principal_arn = aws_iam_role.eks_node.arn
   type          = "EC2_LINUX"
 }
